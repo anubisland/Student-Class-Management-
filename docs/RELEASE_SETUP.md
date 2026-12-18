@@ -1,4 +1,4 @@
-# Android release signing — Student Class Management (`com.studentapp`)
+# Android release signing — Student Class Management (`org.elwazir.familyclasses`)
 
 Same pattern as `anubisland/english-coach` (`docs/RELEASE_SETUP.md` there).
 
@@ -42,7 +42,7 @@ Debug builds need none of them.
 
 ## Google Play (needs a Play Console account, manual)
 
-Not wired yet. Create the app for `com.studentapp` in Play Console, upload the
+Not wired yet. The Play app is `org.elwazir.familyclasses` ("Family Classes"; `com.studentapp` is taken on Play). Create it in Play Console, upload the
 first `android-release-aab` by hand under Internal testing, and accept Play App
 Signing. Automating later uploads needs a `PLAY_SERVICE_ACCOUNT_JSON` secret and
 an upload step like english-coach's `deploy-play.yml`.
