@@ -1,5 +1,8 @@
 name: Build Android APK
 
+# Compile check on every push/PR. Debug build on purpose: release builds need
+# the upload key, which fork PRs cannot see. Signed builds come from release.yml.
+
 on:
   push:
     branches: [main]
@@ -42,13 +45,13 @@ jobs:
         working-directory: mobile-app/android
         run: chmod +x gradlew
 
-      - name: Build Release APK
+      - name: Build Debug APK
         working-directory: mobile-app/android
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleDebug
 
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: mobile-app/android/app/build/outputs/apk/release/app-release.apk
+          name: app-debug
+          path: mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

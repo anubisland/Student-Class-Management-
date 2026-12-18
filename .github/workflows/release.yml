@@ -10,17 +10,51 @@ on:
         description: 'Reason for manual release'
         required: false
         default: 'Scheduled 2-day cadence release'
+      build_only:
+        description: 'Build and verify the signed AAB/APK without creating a GitHub release'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 jobs:
+  # Secrets travel as `env:` and are never interpolated into a `run:` line.
+  # The keystore is decoded to $RUNNER_TEMP and removed at the end.
   build-android:
-    name: Build Android APK
+    name: Build signed Android AAB and APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Decode upload keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (see docs/RELEASE_SETUP.md)"
+            exit 1
+          fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/keys/release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/keys/release.keystore" \
+                  -alias "$ANDROID_KEY_ALIAS" \
+                  -storepass:env ANDROID_KEYSTORE_PASSWORD > /dev/null
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/keys/release.keystore" >> "$GITHUB_ENV"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,9 +75,29 @@ jobs:
         working-directory: mobile-app/android
         run: chmod +x gradlew
 
-      - name: Build Release APK
+      # build.gradle fails the build if any signing variable is absent; it
+      # never falls back to the debug key.
+      - name: Build signed release AAB and APK
         working-directory: mobile-app/android
-        run: ./gradlew assembleRelease
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease assembleRelease
+
+      - name: Verify upload-key signature against pinned cert
+        run: |
+          mobile-app/scripts/verify-upload-signature.sh \
+            mobile-app/android/app/build/outputs/bundle/release/app-release.aab \
+            mobile-app/android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-aab
+          path: mobile-app/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -52,9 +106,14 @@ jobs:
           path: mobile-app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+
   release:
     name: Create GitHub Release
     needs: build-android
+    if: ${{ !inputs.build_only }}
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
