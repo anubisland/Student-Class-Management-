@@ -16,6 +16,14 @@ npm run build
 cp index.html tailwind.css sanitize.js script.js i18n.js sw.js manifest.json favicon.png favicon.ico "$OUT/"
 cp -R icons "$OUT/icons"
 
+# Cloudflare caches JS/CSS at the edge; version their URLs per commit so a deploy is picked up at once.
+REV=$(git rev-parse --short HEAD)
+for f in tailwind.css sanitize.js script.js i18n.js; do
+  sed -i.bak -e "s#\"$f\"#\"$f?v=$REV\"#" "$OUT/index.html"
+done
+rm -f "$OUT/index.html.bak"
+grep -q "script.js?v=$REV" "$OUT/index.html" || { echo "asset versioning failed, refusing to deploy" >&2; exit 1; }
+
 [ -f "$OUT/index.html" ] || { echo "index.html missing, refusing to deploy" >&2; exit 1; }
 
 # mktemp is 0700 and macOS rsync has no --chmod: make everything world-readable for Caddy.
