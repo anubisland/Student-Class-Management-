@@ -1,8 +1,10 @@
 // Service Worker for Family Class & Activity Management PWA
-const CACHE_NAME = 'family-class-manager-v2';
+const CACHE_NAME = 'family-class-manager-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './tailwind.css',
+  './sanitize.js',
   './script.js',
   './i18n.js',
   './manifest.json',

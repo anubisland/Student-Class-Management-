@@ -20,6 +20,9 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+// Data validation lives in sanitize.js (loaded first in the browser).
+const dataSanitizer = (typeof window !== 'undefined' && window.dataSanitizer) || require('./sanitize.js');
+
 class StudentClassManager {
     constructor() {
         this.settings = {
@@ -100,11 +103,13 @@ class StudentClassManager {
 
         if (savedChildren && Array.isArray(savedChildren) && savedChildren.length > 0) {
             // Modern dynamic data structure exists
-            this.settings = savedSettings || { familyName: '', currency: '$' };
-            this.children = savedChildren;
-            this.activities = savedActivities || [];
-            this.classes = this.loadFromDatabase('family_classes', {});
-            this.schedules = this.loadFromDatabase('family_schedules', {});
+            this.applySanitized({
+                settings: savedSettings || { familyName: '', currency: '$' },
+                children: savedChildren,
+                activities: savedActivities || [],
+                classes: this.loadFromDatabase('family_classes', {}),
+                schedules: this.loadFromDatabase('family_schedules', {})
+            });
             this.prices = this.loadFromDatabase('student-prices', { kareem: 25.00, saraHana: 30.00 });
         } else {
             // Check for legacy data
@@ -178,7 +183,24 @@ class StudentClassManager {
             });
         }
 
+        this.applySanitized({
+            settings: this.settings, children: this.children, activities: this.activities,
+            classes: this.classes, schedules: this.schedules
+        });
         this.persistAllData();
+    }
+
+    // Validate stored data before use. Rejected entries are kept under a
+    // separate key (not silently lost on the next save) and the user is told.
+    applySanitized(raw) {
+        const { data, dropped } = dataSanitizer.sanitizeData(raw);
+        if (dropped > 0) {
+            const key = `family_rejected_${Date.now()}`;
+            this.saveToDatabase(key, raw);
+            console.warn(`Ignored ${dropped} invalid stored entries; originals kept in localStorage "${key}"`);
+            alert(t('status.invalidEntries', { count: dropped }));
+        }
+        Object.assign(this, data);
     }
 
     initializeDefaultData() {
@@ -370,7 +392,7 @@ class StudentClassManager {
         const newChild = {
             id: 'child_' + Date.now(),
             name: trimmedName,
-            color: color || '#3B82F6'
+            color: dataSanitizer.safeColor(color)
         };
 
         this.children.push(newChild);
@@ -401,7 +423,7 @@ class StudentClassManager {
             child.name = newName.trim();
         }
         if (newColor) {
-            child.color = newColor;
+            child.color = dataSanitizer.safeColor(newColor);
         }
 
         this.persistAllData();
@@ -1197,7 +1219,7 @@ class StudentClassManager {
 
             let actOptionsHtml = '';
             childActs.forEach(act => {
-                actOptionsHtml += `<option value="${act.id}">${escapeHtml(act.name)} (${this.formatCurrency(act.price)})</option>`;
+                actOptionsHtml += `<option value="${escapeHtml(act.id)}">${escapeHtml(act.name)} (${this.formatCurrency(act.price)})</option>`;
             });
 
             formBox.innerHTML = `
@@ -1578,7 +1600,7 @@ class StudentClassManager {
             const col = document.createElement('div');
             col.className = 'p-3 bg-white border rounded-lg space-y-1 text-sm';
             col.innerHTML = `
-                <div class="font-bold" style="color: ${child.color || '#3B82F6'};">${escapeHtml(child.name)}</div>
+                <div class="font-bold" style="color: ${dataSanitizer.safeColor(child.color)};">${escapeHtml(child.name)}</div>
                 <div class="flex justify-between text-xs text-gray-600">
                     <span>${t('reports.classes')} ${activeClasses.length}</span>
                     <span class="font-semibold text-gray-800">${this.formatCurrency(childTotal)}</span>
@@ -1812,11 +1834,14 @@ class StudentClassManager {
                 throw new Error('Invalid schema');
             }
 
-            this.settings = data.settings || { familyName: '', currency: '$' };
-            this.children = data.children || [];
-            this.activities = data.activities || [];
-            this.classes = data.classes || {};
-            this.schedules = data.schedules || {};
+            const { data: clean, dropped } = dataSanitizer.sanitizeData(data);
+            if (dropped > 0) {
+                console.error(`Import rejected: backup contains ${dropped} invalid entries`);
+                alert(t('status.importInvalidEntries', { count: dropped }));
+                return false;
+            }
+
+            Object.assign(this, clean);
             this.prices = data.prices || {};
 
             this.persistAllData();

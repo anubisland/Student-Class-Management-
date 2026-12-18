@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Family Class & Activity Management System</title>
+    <meta name="description" content="Track your children's classes, activities, weekly schedules and monthly costs. Works offline, data stays on your device.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Family Class & Activity Manager">
+    <meta property="og:description" content="Track your children's classes, activities, schedules and monthly costs.">
+    <meta property="og:url" content="https://classes.elwazir.org/">
+    <meta property="og:image" content="https://classes.elwazir.org/icons/icon-512.png">
+    <meta name="twitter:card" content="summary">
     
     <!-- PWA & Favicon Meta Tags -->
     <link rel="manifest" href="manifest.json">
@@ -11,6 +18,7 @@
     <link rel="shortcut icon" href="favicon.ico">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <meta name="theme-color" content="#3B82F6">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="حصص الأسرة">
@@ -18,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="tailwind.css">
     <style>
         :root {
             --font-en: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -422,6 +430,7 @@
         }
     </script>
 
+    <script src="sanitize.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

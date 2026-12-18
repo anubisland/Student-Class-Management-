@@ -10,8 +10,10 @@ DEST=/mnt/ZFS/elwazir-apps/www/$SLUG
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 
-# Plain static site: no build step. Ship only runtime files.
-cp index.html script.js i18n.js sw.js manifest.json favicon.png favicon.ico "$OUT/"
+# Static site; the only build step is compiling Tailwind. Ship only runtime files.
+npm ci --silent
+npm run build
+cp index.html tailwind.css sanitize.js script.js i18n.js sw.js manifest.json favicon.png favicon.ico "$OUT/"
 cp -R icons "$OUT/icons"
 
 [ -f "$OUT/index.html" ] || { echo "index.html missing, refusing to deploy" >&2; exit 1; }
