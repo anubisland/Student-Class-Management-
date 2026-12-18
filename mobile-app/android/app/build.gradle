@@ -72,6 +72,26 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * Release signing inputs. All four must be set, and the keystore must exist,
+ * before any release task runs; there is no fallback to the debug key.
+ */
+def releaseSigningEnv = ['ANDROID_KEYSTORE_FILE', 'ANDROID_KEYSTORE_PASSWORD',
+                         'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']
+def releaseSigningMissing = releaseSigningEnv.findAll { !System.getenv(it) }
+if (releaseSigningMissing.isEmpty() && !file(System.getenv('ANDROID_KEYSTORE_FILE')).isFile()) {
+    releaseSigningMissing = ['ANDROID_KEYSTORE_FILE (no file at that path)']
+}
+def releaseSigningReady = releaseSigningMissing.isEmpty()
+
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any { it.project == project && it.name.contains('Release') }
+    if (wantsRelease && !releaseSigningReady) {
+        throw new GradleException("Release build needs the upload key; missing: " +
+            releaseSigningMissing.join(', ') + ". See docs/RELEASE_SETUP.md.")
+    }
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -92,15 +112,26 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Upload key comes from the environment only (CI secrets, or a local
+        // shell exporting the same names). Never the debug key: see the
+        // taskGraph check below. docs/RELEASE_SETUP.md explains the setup.
+        if (releaseSigningReady) {
+            release {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
