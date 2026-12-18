@@ -14,8 +14,10 @@ cert_of() {
              | sed -n 's/^[[:space:]]*SHA256: //p' ;;  # >1 signer -> no match
     *.apk) local apksigner
            apksigner="$(ls -d "${ANDROID_HOME:?ANDROID_HOME not set}"/build-tools/*/apksigner | sort -V | tail -n1)"
+           # Prefix varies by apksigner version ("Signer #1 ..." / "Signer (minSdk...) ...");
+           # sort -u folds repeats of one cert, so two different signers -> no match.
            "$apksigner" verify --print-certs "$1" \
-             | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1 \
+             | grep -oE 'certificate SHA-256 digest: [0-9a-fA-F]{64}' | awk '{print $NF}' | sort -u \
              | tr '[:lower:]' '[:upper:]' | sed 's/../&:/g; s/:$//' ;;
     *) echo "::error::Not an AAB or APK: $1" >&2; return 1 ;;
   esac
