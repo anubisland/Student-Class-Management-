@@ -80,3 +80,6 @@ npm test
 ---
 
 Designed with ❤️ for families and tutors to make scheduling and financial tracking effortless.
+## Hosting
+
+The web app is served at https://classes.elwazir.org. Deploy with `scripts/deploy_elwazir.sh` (static files only, no build step).
