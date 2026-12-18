@@ -15,7 +15,7 @@
       'status.imported': '✓ Data imported successfully',
       'status.importFailed': '✗ Import failed. Invalid format',
       'status.importInvalidEntries': '✗ Import rejected: the backup has {count} invalid entries. Your current data was not changed.',
-      'status.invalidEntries': '{count} saved entries were invalid and were set aside (originals kept in this browser's storage).',
+      'status.invalidEntries': '{count} saved entries were invalid and were set aside (originals kept in this browser storage).',
       'pwa.installApp': '📲 Install App',
       'pwa.installed': '✓ Installed',
 
