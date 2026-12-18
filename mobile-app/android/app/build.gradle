@@ -99,7 +99,7 @@ android {
 
     namespace "com.studentapp"
     defaultConfig {
-        applicationId "com.studentapp"
+        applicationId "org.elwazir.familyclasses"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 4
