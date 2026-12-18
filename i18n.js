@@ -14,6 +14,8 @@
       'status.migrated': '✓ Previous data successfully migrated',
       'status.imported': '✓ Data imported successfully',
       'status.importFailed': '✗ Import failed. Invalid format',
+      'status.importInvalidEntries': '✗ Import rejected: the backup has {count} invalid entries. Your current data was not changed.',
+      'status.invalidEntries': '{count} saved entries were invalid and were set aside (originals kept in this browser's storage).',
       'pwa.installApp': '📲 Install App',
       'pwa.installed': '✓ Installed',
 
@@ -160,6 +162,8 @@
       'status.migrated': '✓ تم ترحيل البيانات السابقة بنجاح',
       'status.imported': '✓ تم استيراد البيانات بنجاح',
       'status.importFailed': '✗ فشل الاستيراد. الملف غير صالح',
+      'status.importInvalidEntries': '✗ تم رفض الاستيراد: النسخة الاحتياطية تحتوي على {count} عناصر غير صالحة. لم تتغير بياناتك الحالية.',
+      'status.invalidEntries': 'تم استبعاد {count} من العناصر المحفوظة لأنها غير صالحة.',
       'pwa.installApp': '📲 تثبيت التطبيق',
       'pwa.installed': '✓ التطبيق مثبت',
 

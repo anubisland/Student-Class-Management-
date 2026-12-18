@@ -103,15 +103,13 @@ class StudentClassManager {
 
         if (savedChildren && Array.isArray(savedChildren) && savedChildren.length > 0) {
             // Modern dynamic data structure exists
-            const { data, dropped } = dataSanitizer.sanitizeData({
+            this.applySanitized({
                 settings: savedSettings || { familyName: '', currency: '$' },
                 children: savedChildren,
                 activities: savedActivities || [],
                 classes: this.loadFromDatabase('family_classes', {}),
                 schedules: this.loadFromDatabase('family_schedules', {})
             });
-            if (dropped > 0) console.warn(`Ignored ${dropped} invalid stored entries`);
-            Object.assign(this, data);
             this.prices = this.loadFromDatabase('student-prices', { kareem: 25.00, saraHana: 30.00 });
         } else {
             // Check for legacy data
@@ -185,7 +183,24 @@ class StudentClassManager {
             });
         }
 
+        this.applySanitized({
+            settings: this.settings, children: this.children, activities: this.activities,
+            classes: this.classes, schedules: this.schedules
+        });
         this.persistAllData();
+    }
+
+    // Validate stored data before use. Rejected entries are kept under a
+    // separate key (not silently lost on the next save) and the user is told.
+    applySanitized(raw) {
+        const { data, dropped } = dataSanitizer.sanitizeData(raw);
+        if (dropped > 0) {
+            const key = `family_rejected_${Date.now()}`;
+            this.saveToDatabase(key, raw);
+            console.warn(`Ignored ${dropped} invalid stored entries; originals kept in localStorage "${key}"`);
+            alert(t('status.invalidEntries', { count: dropped }));
+        }
+        Object.assign(this, data);
     }
 
     initializeDefaultData() {
@@ -1821,7 +1836,9 @@ class StudentClassManager {
 
             const { data: clean, dropped } = dataSanitizer.sanitizeData(data);
             if (dropped > 0) {
-                throw new Error(`Backup contains ${dropped} invalid entries`);
+                console.error(`Import rejected: backup contains ${dropped} invalid entries`);
+                alert(t('status.importInvalidEntries', { count: dropped }));
+                return false;
             }
 
             Object.assign(this, clean);
