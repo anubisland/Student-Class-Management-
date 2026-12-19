@@ -19,7 +19,7 @@
       "bundleIdentifier": "com.studentclass.management"
     },
     "android": {
-      "package": "com.studentclass.management",
+      "package": "org.elwazir.familyclasses",
       "versionCode": 1,
       "permissions": [
         "android.permission.WRITE_EXTERNAL_STORAGE",
