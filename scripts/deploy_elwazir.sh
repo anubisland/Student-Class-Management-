@@ -13,7 +13,7 @@ trap 'rm -rf "$OUT"' EXIT
 # Static site; the only build step is compiling Tailwind. Ship only runtime files.
 npm ci --silent
 npm run build
-cp index.html tailwind.css sanitize.js script.js i18n.js sw.js manifest.json favicon.png favicon.ico "$OUT/"
+cp index.html privacy.html tailwind.css sanitize.js script.js i18n.js sw.js manifest.json favicon.png favicon.ico "$OUT/"
 cp -R icons "$OUT/icons"
 
 # Cloudflare caches JS/CSS at the edge; version their URLs per commit so a deploy is picked up at once.
